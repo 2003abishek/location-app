@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Location Sharing - Hosted on Vercel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 600px;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #2575fc;
+            margin-bottom: 15px;
+            font-size: 28px;
+        }
+        
+        .hosting-badge {
+            background: linear-gradient(45deg, #000000, #2d2d2d);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+        
+        p {
+            color: #666;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+        
+        .btn {
+            background: linear-gradient(to right, #6a11cb, #2575fc);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 16px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(106, 17, 203, 0.3);
+            margin: 10px 5px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 20px rgba(106, 17, 203, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        .btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(to right, #667eea, #764ba2);
+        }
+        
+        .location-info {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 25px;
+            text-align: left;
+            display: none;
+        }
+        
+        .location-info h2 {
+            color: #2575fc;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        
+        .coordinates {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .coordinate-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eaeaea;
+        }
+        
+        .coordinate-label {
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .coordinate-value {
+            font-family: monospace;
+            background-color: #e9ecef;
+            padding: 4px 8px;
+            border-radius: 4px;
+            color: #495057;
+        }
+        
+        .status {
+            margin: 15px 0;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        
+        .status.error {
+            background-color: #ffe6e6;
+            color: #d63031;
+            border-left: 4px solid #d63031;
+        }
+        
+        .status.success {
+            background-color: #e6f7e6;
+            color: #00b894;
+            border-left: 4px solid #00b894;
+        }
+        
+        .status.info {
+            background-color: #e6f2ff;
+            color: #2575fc;
+            border-left: 4px solid #2575fc;
+        }
+        
+        .privacy-note {
+            font-size: 14px;
+            color: #888;
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #f0f8ff;
+            border-radius: 8px;
+            border-left: 4px solid #2575fc;
+        }
+        
+        .map-link {
+            display: inline-block;
+            margin-top: 15px;
+            color: #2575fc;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.2s;
+            margin-right: 15px;
+        }
+        
+        .map-link:hover {
+            color: #6a11cb;
+            text-decoration: underline;
+        }
+        
+        .loader {
+            display: none;
+            width: 40px;
+            height: 40px;
+            margin: 20px auto;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #2575fc;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .server-response {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            text-align: left;
+            display: none;
+        }
+        
+        .server-response h3 {
+            color: #2575fc;
+            margin-bottom: 10px;
+        }
+        
+        .response-data {
+            font-family: monospace;
+            background-color: #e9ecef;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            margin-bottom: 15px;
+            font-size: 12px;
+        }
+        
+        .download-links {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eaeaea;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+                margin: 5px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📍 Location Sharing</h1>
+        <div class="hosting-badge">Hosted on Vercel</div>
+        <p>Click the button below to share your current location. Your coordinates will be displayed and stored temporarily on our server.</p>
+        
+        <div class="button-group">
+            <button id="location-btn" class="btn">📍 Share My Location</button>
+            <button id="view-data-btn" class="btn btn-secondary">📊 View All Data</button>
+            <button id="health-btn" class="btn btn-secondary">❤️ Health Check</button>
+        </div>
+        
+        <div class="loader" id="loader"></div>
+        
+        <div id="status-message"></div>
+        
+        <div class="location-info" id="location-info">
+            <h2>Your Location Coordinates</h2>
+            <div class="coordinates">
+                <div class="coordinate-item">
+                    <span class="coordinate-label">Latitude:</span>
+                    <span class="coordinate-value" id="latitude">--</span>
+                </div>
+                <div class="coordinate-item">
+                    <span class="coordinate-label">Longitude:</span>
+                    <span class="coordinate-value" id="longitude">--</span>
+                </div>
+                <div class="coordinate-item">
+                    <span class="coordinate-label">Accuracy:</span>
+                    <span class="coordinate-value" id="accuracy">--</span>
+                </div>
+                <div class="coordinate-item">
+                    <span class="coordinate-label">Timestamp:</span>
+                    <span class="coordinate-value" id="timestamp">--</span>
+                </div>
+            </div>
+            <a href="#" id="map-link" class="map-link" target="_blank">🗺️ View on Google Maps</a>
+        </div>
+        
+        <div class="server-response" id="server-response">
+            <h3>Server Response</h3>
+            <div class="response-data" id="response-data"></div>
+            <div class="download-links" id="download-links"></div>
+        </div>
+        
+        <div class="privacy-note">
+            <strong>Privacy Note:</strong> Your location data is stored temporarily in server memory and will be lost when the server restarts. No permanent storage is used.
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const locationBtn = document.getElementById('location-btn');
+            const viewDataBtn = document.getElementById('view-data-btn');
+            const healthBtn = document.getElementById('health-btn');
+            const latitudeEl = document.getElementById('latitude');
+            const longitudeEl = document.getElementById('longitude');
+            const accuracyEl = document.getElementById('accuracy');
+            const timestampEl = document.getElementById('timestamp');
+            const locationInfo = document.getElementById('location-info');
+            const statusMessage = document.getElementById('status-message');
+            const loader = document.getElementById('loader');
+            const mapLink = document.getElementById('map-link');
+            const serverResponse = document.getElementById('server-response');
+            const responseData = document.getElementById('response-data');
+            const downloadLinks = document.getElementById('download-links');
+            
+            // Base URL for API - will work both locally and on Vercel
+            const API_BASE = window.location.hostname === 'localhost' 
+                ? 'http://localhost:3000/api' 
+                : '/api';
+            
+            locationBtn.addEventListener('click', getLocation);
+            viewDataBtn.addEventListener('click', viewAllData);
+            healthBtn.addEventListener('click', healthCheck);
+            
+            function getLocation() {
+                // Reset previous state
+                resetUI();
+                loader.style.display = 'block';
+                locationBtn.disabled = true;
+                
+                if (!navigator.geolocation) {
+                    showStatus('Geolocation is not supported by this browser.', 'error');
+                    resetLoader();
+                    return;
+                }
+                
+                navigator.geolocation.getCurrentPosition(
+                    // Success callback
+                    function(position) {
+                        const latitude = position.coords.latitude;
+                        const longitude = position.coords.longitude;
+                        const accuracy = position.coords.accuracy;
+                        const timestamp = new Date().toLocaleString();
+                        
+                        // Update the UI with location data
+                        latitudeEl.textContent = latitude.toFixed(6);
+                        longitudeEl.textContent = longitude.toFixed(6);
+                        accuracyEl.textContent = `${Math.round(accuracy)} meters`;
+                        timestampEl.textContent = timestamp;
+                        
+                        // Update the map link
+                        mapLink.href = `https://www.google.com/maps?q=${latitude},${longitude}`;
+                        
+                        // Show the location info
+                        locationInfo.style.display = 'block';
+                        showStatus('Location retrieved successfully! Sending to server...', 'info');
+                        
+                        // Send location data to server
+                        sendToServer(latitude, longitude, accuracy, timestamp);
+                    },
+                    // Error callback
+                    function(error) {
+                        resetLoader();
+                        let errorMessage = 'Unknown error occurred.';
+                        
+                        switch(error.code) {
+                            case error.PERMISSION_DENIED:
+                                errorMessage = 'Location access was denied. Please allow location access to use this feature.';
+                                break;
+                            case error.POSITION_UNAVAILABLE:
+                                errorMessage = 'Location information is unavailable.';
+                                break;
+                            case error.TIMEOUT:
+                                errorMessage = 'The request to get your location timed out.';
+                                break;
+                        }
+                        
+                        showStatus(errorMessage, 'error');
+                    },
+                    // Options
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 60000
+                    }
+                );
+            }
+            
+            function sendToServer(latitude, longitude, accuracy, timestamp) {
+                const locationData = {
+                    latitude: latitude,
+                    longitude: longitude,
+                    accuracy: accuracy,
+                    timestamp: timestamp,
+                    userAgent: navigator.userAgent
+                };
+                
+                console.log('Sending location data:', locationData);
+                
+                // API call to Vercel serverless function
+                fetch(`${API_BASE}/locations`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(locationData)
+                })
+                .then(response => {
+                    console.log('Server response status:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`Server responded with ${response.status}: ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Server response data:', data);
+                    handleServerResponse(data);
+                })
+                .catch(error => {
+                    console.error('Fetch error details:', error);
+                    showStatus('Error: ' + error.message, 'error');
+                    resetLoader();
+                });
+            }
+            
+            function viewAllData() {
+                resetUI();
+                loader.style.display = 'block';
+                
+                fetch(`${API_BASE}/locations`)
+                    .then(response => response.json())
+                    .then(data => {
+                        loader.style.display = 'none';
+                        responseData.textContent = JSON.stringify(data, null, 2);
+                        serverResponse.style.display = 'block';
+                        showStatus(`Found ${data.count} location entries`, 'info');
+                    })
+                    .catch(error => {
+                        showStatus('Error fetching data: ' + error.message, 'error');
+                        loader.style.display = 'none';
+                    });
+            }
+            
+            function healthCheck() {
+                resetUI();
+                loader.style.display = 'block';
+                
+                fetch(`${API_BASE}/health`)
+                    .then(response => response.json())
+                    .then(data => {
+                        loader.style.display = 'none';
+                        responseData.textContent = JSON.stringify(data, null, 2);
+                        serverResponse.style.display = 'block';
+                        showStatus('Server is healthy!', 'success');
+                    })
+                    .catch(error => {
+                        showStatus('Health check failed: ' + error.message, 'error');
+                        loader.style.display = 'none';
+                    });
+            }
+            
+            function handleServerResponse(response) {
+                resetLoader();
+                
+                if (response.success) {
+                    showStatus(`Location stored successfully! (Total: ${response.totalLocations})`, 'success');
+                    
+                    // Display server response
+                    responseData.textContent = JSON.stringify(response, null, 2);
+                    serverResponse.style.display = 'block';
+                    
+                } else {
+                    showStatus('Server error: ' + (response.message || 'Unknown error'), 'error');
+                }
+            }
+            
+            function resetUI() {
+                statusMessage.innerHTML = '';
+                statusMessage.className = '';
+                locationInfo.style.display = 'none';
+                serverResponse.style.display = 'none';
+                downloadLinks.innerHTML = '';
+            }
+            
+            function resetLoader() {
+                loader.style.display = 'none';
+                locationBtn.disabled = false;
+            }
+            
+            function showStatus(message, type) {
+                statusMessage.innerHTML = message;
+                statusMessage.className = `status ${type}`;
+            }
+        });
+    </script>
+</body>
+</html>
